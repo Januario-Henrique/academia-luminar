@@ -10,6 +10,12 @@ export function useLocalStorage(key, initialValue) {
       return initialValue;
     }
   });
-  useEffect(() => { localStorage.setItem(key, JSON.stringify(value)); }, [key, value]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Ignore storage quota errors so UI remains functional in-memory
+    }
+  }, [key, value]);
   return [value, setValue];
 }
