@@ -106,8 +106,21 @@ src/
 ├── layouts.jsx           # PublicLayout, AppLayout, Only & GuestOnly guards
 └── store.jsx             # Global state via useState, useEffect & Axios
 ```
-### The Link for backend repo 
+
 
 > Back-end repository: **[https://github.com/Januario-Henrique/academia-luminar-backend](https://github.com/Januario-Henrique/academia-luminar-backend)**
 
 📁 **Project documentation & screenshots:** [View `docs/` in the front-end repository](https://github.com/Januario-Henrique/academia-luminar/tree/main/docs)
+
+
+
+
+## Connect with me
+
+[![GitHub](https://img.shields.io/badge/GitHub-Janu%C3%A1rio%20Henrique-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Januario-Henrique)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Janu%C3%A1rio%20Henrique-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/januario-henrique-98335a314/)
+[![Email](https://img.shields.io/badge/Email-Contacto-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:januarioinocenciohenriques@gmail.com)
+
+<p align="center">
+  <sub>Built with ❤️ in Kigali, Rwanda · © 2025 Januário Henrique</sub>
+</p>
