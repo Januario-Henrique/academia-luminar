@@ -53,9 +53,10 @@ export function PublicLayout() {
 }
 
 export function AppLayout() {
-  const { user, logout } = useApp();
+  const { user, loading, apiError, logout } = useApp();
   const { t } = useT();
   const navigate = useNavigate();
+  if (loading) return <main className="content"><p className="muted">...</p></main>;
   if (!user) return <Navigate to="/login" replace />;
   return (
     <div className="shell">
@@ -70,7 +71,10 @@ export function AppLayout() {
           <button className="link" onClick={() => { logout(); navigate("/"); }}>{t("logout")}</button>
         </div>
       </aside>
-      <main className="content"><Outlet /></main>
+      <main className="content">
+        {apiError && <p className="err">{t("err.api")}</p>}
+        <Outlet />
+      </main>
     </div>
   );
 }

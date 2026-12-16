@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useApp, uid } from "../store";
+import { useApp } from "../store";
 import { useT } from "../i18n";
 import { PLANS, WEEK_DAYS } from "../data";
 import { Badge } from "./parent";
@@ -7,22 +7,12 @@ import { Badge } from "./parent";
 const slot = (r, t) => r.days.map((d) => t("day." + d).slice(0, 3)).join(", ") + " · " + r.time;
 
 function RequestRow({ r }) {
-  const { db, setDb, find } = useApp();
+  const { db, find, approveRequest } = useApp();
   const { t } = useT();
   const [tutor, setTutor] = useState("");
   const tutors = db.users.filter((u) => u.role === "tutor" && u.active !== false && u.plans?.includes(r.planId));
 
-  const approve = () => {
-    const plan = PLANS.find((p) => p.id === r.planId);
-    const base = { requestId: r.id, parentId: r.parentId, status: "due", ref: "" };
-    setDb((d) => ({
-      ...d,
-      requests: d.requests.map((x) => (x.id === r.id ? { ...x, status: "approved", tutorId: tutor } : x)),
-      payments: [...d.payments,
-        { ...base, id: uid(), type: "enrollment", amount: plan.enrollment },
-        { ...base, id: uid(), type: "monthly", amount: plan.monthly, month: new Date().toISOString().slice(0, 7) }],
-    }));
-  };
+  const approve = () => approveRequest(r, tutor);
 
   return (
     <tr>
@@ -60,7 +50,7 @@ export function Requests() {
 }
 
 export function Tutors() {
-  const { db, setDb, register } = useApp();
+  const { db, register, toggleTutor } = useApp();
   const { t } = useT();
   const empty = { name: "", email: "", phone: "", password: "", plans: [] };
   const [f, setF] = useState(empty);
@@ -69,16 +59,16 @@ export function Tutors() {
   const togglePlan = (id) => setF({ ...f, plans: f.plans.includes(id) ? f.plans.filter((x) => x !== id) : [...f.plans, id] });
   const tutors = db.users.filter((u) => u.role === "tutor");
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const name = f.name.trim();
     if (!name) return setMsg("err.blank");
     if (f.plans.length === 0) return setMsg("err.plans");
-    const ok = register({ ...f, name, email: f.email.trim(), active: true }, "tutor");
+    const ok = await register({ ...f, name, email: f.email.trim(), active: true }, "tutor");
     setMsg(ok ? "tutor.created" : "reg.exists");
     if (ok) setF(empty);
   };
-  const toggle = (id) => setDb((d) => ({ ...d, users: d.users.map((u) => (u.id === id ? { ...u, active: u.active === false } : u)) }));
+  const toggle = (id) => toggleTutor(id);
 
   return (
     <>
@@ -111,7 +101,7 @@ export function Tutors() {
 
 const useMyStudents = () => {
   const { db, user } = useApp();
-  return db.requests.filter((r) => r.tutorId === user.id && r.status === "active");
+  return db.requests.filter((r) => String(r.tutorId) === String(user.id) && r.status === "active");
 };
 
 export function Students() {
@@ -132,14 +122,14 @@ export function Students() {
 }
 
 export function Sessions() {
-  const { db, setDb, user, find } = useApp();
+  const { db, user, find, addSession, deleteSession } = useApp();
   const { t } = useT();
   const students = useMyStudents();
   const [f, setF] = useState({ requestId: "", date: new Date().toISOString().slice(0, 10), note: "" });
-  const mine = db.sessions.filter((s) => s.tutorId === user.id);
-  const add = (e) => {
+  const mine = db.sessions.filter((s) => String(s.tutorId) === String(user.id));
+  const add = async (e) => {
     e.preventDefault();
-    setDb((d) => ({ ...d, sessions: [{ ...f, id: uid(), tutorId: user.id }, ...d.sessions] }));
+    await addSession({ ...f, note: f.note.trim() });
     setF({ ...f, note: "" });
   };
   const name = (reqId) => find("children", find("requests", reqId)?.childId)?.name;
@@ -155,8 +145,15 @@ export function Sessions() {
       </form>
       {mine.length > 0 && (
         <table>
-          <thead><tr><th>{t("tbl.date")}</th><th>{t("ses.student")}</th><th>{t("tbl.note")}</th></tr></thead>
-          <tbody>{mine.map((s) => <tr key={s.id}><td>{s.date}</td><td>{name(s.requestId)}</td><td>{s.note}</td></tr>)}</tbody>
+          <thead><tr><th>{t("tbl.date")}</th><th>{t("ses.student")}</th><th>{t("tbl.note")}</th><th /></tr></thead>
+          <tbody>{mine.map((s) => (
+            <tr key={s.id}>
+              <td>{s.date}</td>
+              <td>{name(s.requestId)}</td>
+              <td>{s.note}</td>
+              <td><button type="button" className="btn red sm" onClick={() => deleteSession(s.id)}>{t("act.delete")}</button></td>
+            </tr>
+          ))}</tbody>
         </table>
       )}
     </>
@@ -198,7 +195,7 @@ const waHref = (phone, msg) => {
 };
 
 export function Calendar() {
-  const { db, setDb, user, find } = useApp();
+  const { db, user, find, cancelLesson, restoreLesson: undoCancel } = useApp();
   const { t, lang } = useT();
   const students = useMyStudents();
   const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
@@ -231,37 +228,23 @@ export function Calendar() {
     setModal({ req, dateStr, childName, parent, reason: cancellation.reason, done: true });
   };
 
-  const confirmCancel = (e) => {
+  const confirmCancel = async (e) => {
     e.preventDefault();
     if (!modal) return;
     const reason = modal.reason.trim() || t("cal.preset1");
-    setDb((d) => ({
-      ...d,
-      cancellations: [
-        {
-          id: uid(),
-          requestId: modal.req.id,
-          tutorId: user.id,
-          parentId: modal.req.parentId,
-          childId: modal.req.childId,
-          date: modal.dateStr,
-          time: modal.req.time,
-          address: modal.req.address,
-          reason,
-          createdAt: new Date().toISOString(),
-        },
-        ...(d.cancellations || []).filter((c) => !(c.requestId === modal.req.id && c.date === modal.dateStr)),
-      ],
-    }));
+    await cancelLesson({
+      requestId: modal.req.id,
+      parentId: modal.req.parentId,
+      childId: modal.req.childId,
+      date: modal.dateStr,
+      time: modal.req.time,
+      address: modal.req.address,
+      reason,
+    });
     setModal((m) => ({ ...m, reason, done: true }));
   };
 
-  const restoreLesson = (requestId, dateStr) => {
-    setDb((d) => ({
-      ...d,
-      cancellations: (d.cancellations || []).filter((c) => !(c.requestId === requestId && c.date === dateStr)),
-    }));
-  };
+  const restoreLesson = (requestId, dateStr) => undoCancel(requestId, dateStr);
 
   const copyMessage = async (msg) => {
     try {
@@ -314,7 +297,7 @@ export function Calendar() {
                   lessons.map((r) => {
                     const child = find("children", r.childId);
                     const parent = find("users", r.parentId);
-                    const cancelled = cancellations.find((c) => c.requestId === r.id && c.date === dateStr);
+                    const cancelled = cancellations.find((c) => String(c.requestId) === String(r.id) && c.date === dateStr);
                     return (
                       <article key={r.id} className={"cal-card" + (cancelled ? " cancelled" : "")}>
                         <div className="cal-time">

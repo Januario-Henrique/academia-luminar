@@ -3,7 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { useApp, uid } from "../store";
+import { useApp } from "../store";
 import { useT } from "../i18n";
 import { PLANS } from "../data";
 import { Badge } from "./parent";
@@ -48,7 +48,7 @@ function ProofModal({ payment, studentName, parentName, onClose }) {
 }
 
 function Row({ p, onViewProof, onStartPay }) {
-  const { user, setDb, find } = useApp();
+  const { user, find, approvePayment, rejectPayment, deletePayment } = useApp();
   const { t, kz } = useT();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -56,18 +56,9 @@ function Row({ p, onViewProof, onStartPay }) {
   const childName = find("children", p.childId || req?.childId)?.name || "—";
   const parentName = find("users", p.parentId)?.name || "—";
 
-  const setStatus = (status, extra = {}) =>
-    setDb((d) => {
-      const payments = d.payments.map((x) => (x.id === p.id ? { ...x, status, ...extra } : x));
-      const requests = status === "paid" && p.type === "enrollment"
-        ? d.requests.map((r) => (r.id === p.requestId ? { ...r, status: "active" } : r))
-        : d.requests;
-      return { ...d, payments, requests };
-    });
-
-  const confirmReject = (e) => {
+  const confirmReject = async (e) => {
     e.preventDefault();
-    setStatus("rejected", { rejectionReason: reason.trim() || t("pay.rejectHint"), reviewedAt: new Date().toISOString() });
+    await rejectPayment(p, reason.trim() || t("pay.rejectHint"));
     setRejecting(false);
     setReason("");
   };
@@ -114,11 +105,7 @@ function Row({ p, onViewProof, onStartPay }) {
         {user.role === "admin" && p.status !== "paid" && (
           <div className="stack-xs">
             <div className="row-tight">
-              <button
-                type="button"
-                className="btn green sm"
-                onClick={() => setStatus("paid", { rejectionReason: "", reviewedAt: new Date().toISOString() })}
-              >
+              <button type="button" className="btn green sm" onClick={() => approvePayment(p)}>
                 {t("pay.confirm")}
               </button>
               {p.status !== "rejected" && (
@@ -126,6 +113,9 @@ function Row({ p, onViewProof, onStartPay }) {
                   {t("pay.reject")}
                 </button>
               )}
+              <button type="button" className="btn outline sm" onClick={() => deletePayment(p.id)}>
+                {t("act.delete")}
+              </button>
             </div>
             {rejecting && (
               <form className="reject-box" onSubmit={confirmReject}>
@@ -146,12 +136,13 @@ function Row({ p, onViewProof, onStartPay }) {
 }
 
 export default function Payments() {
-  const { db, setDb, user, find } = useApp();
+  const { db, user, find, submitPayment: savePayment } = useApp();
   const { t, kz, lang } = useT();
   const [searchParams] = useSearchParams();
 
-  const myRequests = db.requests.filter((r) => r.parentId === user.id);
-  const myChildren = db.children.filter((c) => c.parentId === user.id);
+  const sameId = (a, b) => String(a) === String(b);
+  const myRequests = db.requests.filter((r) => sameId(r.parentId, user.id));
+  const myChildren = db.children.filter((c) => sameId(c.parentId, user.id));
   const targetOptions = myRequests.length > 0
     ? myRequests.map((r) => ({
         value: `req:${r.id}`,
@@ -171,7 +162,7 @@ export default function Payments() {
   const firstTarget = targetOptions[0];
   const firstPlan = PLANS.find((pl) => pl.id === firstTarget?.planId);
   const payParam = searchParams.get("pay");
-  const initialPay = payParam ? db.payments.find((x) => x.id === payParam && x.parentId === user.id) : null;
+  const initialPay = payParam ? db.payments.find((x) => sameId(x.id, payParam) && sameId(x.parentId, user.id)) : null;
 
   const [editingId, setEditingId] = useState(() => initialPay?.id || null);
   const [form, setForm] = useState(() =>
@@ -202,7 +193,11 @@ export default function Payments() {
   const [filterMonth, setFilterMonth] = useState("");
   const [preview, setPreview] = useState(null);
 
-  const allMine = db.payments.filter((p) => user.role === "admin" || p.parentId === user.id);
+  const activeTargetOption = targetOptions.find((o) => o.value === form.target) || firstTarget;
+  const activeRequestId = form.target ? form.requestId : (activeTargetOption?.requestId || "");
+  const activeChildId = form.target ? form.childId : (activeTargetOption?.childId || "");
+
+  const allMine = db.payments.filter((p) => user.role === "admin" || sameId(p.parentId, user.id));
   const list = allMine.filter((p) => {
     if (filterStatus !== "all" && p.status !== filterStatus) return false;
     if (filterMonth && p.month !== filterMonth) return false;
@@ -288,55 +283,33 @@ export default function Payments() {
     });
   };
 
-  const submitPayment = (e) => {
+  const submitPayment = async (e) => {
     e.preventDefault();
     const paidAmount = Number(form.paidAmount);
     if (!paidAmount || paidAmount <= 0) return setFormMsg({ type: "err", key: "pay.errAmount" });
     if (!form.proof) return setFormMsg({ type: "err", key: "pay.errProof" });
 
-    const expected = form.requestId ? expectedFor(form.requestId, form.type) : paidAmount;
-    const now = new Date().toISOString();
-
-    setDb((d) => {
-      if (editingId) {
-        return {
-          ...d,
-          payments: d.payments.map((x) =>
-            x.id === editingId
-              ? {
-                  ...x,
-                  paidAmount,
-                  month: form.month,
-                  ref: form.ref.trim(),
-                  proof: form.proof,
-                  status: "submitted",
-                  rejectionReason: "",
-                  submittedAt: now,
-                }
-              : x
-          ),
-        };
-      }
-      const newPayment = {
-        id: uid(),
-        requestId: form.requestId || null,
-        childId: form.childId || find("requests", form.requestId)?.childId || null,
-        parentId: user.id,
-        type: form.type,
-        amount: expected || paidAmount,
-        paidAmount,
-        month: form.month,
-        status: "submitted",
-        ref: form.ref.trim(),
-        proof: form.proof,
-        submittedAt: now,
-      };
-      return { ...d, payments: [newPayment, ...d.payments] };
-    });
-
-    setEditingId(null);
-    setForm((f) => ({ ...f, ref: "", proof: null }));
-    setFormMsg({ type: "ok", key: "pay.submittedOk" });
+    const expected = activeRequestId ? expectedFor(activeRequestId, form.type) : paidAmount;
+    try {
+      await savePayment(
+        {
+          requestId: activeRequestId || null,
+          childId: activeChildId || find("requests", activeRequestId)?.childId || null,
+          type: form.type,
+          amount: expected || paidAmount,
+          paidAmount,
+          month: form.month,
+          ref: form.ref.trim(),
+          proof: form.proof,
+        },
+        editingId
+      );
+      setEditingId(null);
+      setForm((f) => ({ ...f, ref: "", proof: null }));
+      setFormMsg({ type: "ok", key: "pay.submittedOk" });
+    } catch {
+      setFormMsg({ type: "err", key: "err.api" });
+    }
   };
 
   const buildReportRows = () =>
@@ -440,7 +413,7 @@ export default function Payments() {
               <label>
                 {t("pay.enrollment")}
                 <select
-                  value={form.target}
+                  value={activeTargetOption?.value || ""}
                   disabled={Boolean(editingId)}
                   onChange={(e) => handleTargetChange(e.target.value)}
                   required
@@ -486,7 +459,7 @@ export default function Payments() {
               <small className="hint">{t("pay.proofHint")}</small>
               {form.proof && (
                 <div className="file-chip">
-                  <span>{form.proof.name} ({Math.round(form.proof.size / 1024)} KB)</span>
+                  <span>{form.proof.name}{form.proof.size ? ` (${Math.round(form.proof.size / 1024)} KB)` : ""}</span>
                 </div>
               )}
             </label>

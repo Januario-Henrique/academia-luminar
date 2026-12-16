@@ -92,6 +92,8 @@ const D = {
   "cal.location": ["Local", "Location"], "cal.parentAlert": ["Avisos de aulas canceladas", "Cancelled lesson notices"],
   "cal.preset1": ["Imprevisto pessoal", "Personal unforeseen event"], "cal.preset2": ["Motivo de saúde", "Health reasons"],
   "cal.preset3": ["Remarcação combinada", "Rescheduled with parent"], "cal.preset4": ["Feriado / indisponibilidade", "Holiday / unavailable"],
+  "act.edit": ["Editar", "Edit"], "act.save": ["Guardar", "Save"], "act.delete": ["Eliminar", "Delete"], "act.cancel": ["Cancelar", "Cancel"],
+  "err.api": ["Não foi possível comunicar com o servidor.", "Could not reach the server."],
 };
 
 const Ctx = createContext(null);

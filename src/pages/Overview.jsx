@@ -6,18 +6,19 @@ import { Badge } from "./parent";
 export default function Overview() {
   const { db, user, find } = useApp();
   const { t, kz } = useT();
-  const mine = db.requests.filter((r) => (user.role === "tutor" ? r.tutorId === user.id : user.role === "parent" ? r.parentId === user.id : true));
-  const myPayments = user.role === "parent" ? db.payments.filter((p) => p.parentId === user.id) : [];
-  const due = myPayments.filter((p) => p.status === "due" || p.status === "rejected").reduce((s, p) => s + p.amount, 0);
+  const sameId = (a, b) => String(a) === String(b);
+  const mine = db.requests.filter((r) => (user.role === "tutor" ? sameId(r.tutorId, user.id) : user.role === "parent" ? sameId(r.parentId, user.id) : true));
+  const myPayments = user.role === "parent" ? db.payments.filter((p) => sameId(p.parentId, user.id)) : [];
+  const due = myPayments.filter((p) => p.status === "due" || p.status === "rejected").reduce((s, p) => s + Number(p.amount || 0), 0);
   const toReview = db.payments.filter((p) => p.status === "submitted").length;
   const stats = {
-    parent: [["stat.children", db.children.filter((c) => c.parentId === user.id).length], ["stat.requests", mine.length], ["stat.due", kz(due)]],
-    tutor: [["stat.tutors", mine.filter((r) => r.status === "active").length], ["stat.sessions", db.sessions.filter((s) => s.tutorId === user.id).length]],
+    parent: [["stat.children", db.children.filter((c) => sameId(c.parentId, user.id)).length], ["stat.requests", mine.length], ["stat.due", kz(due)]],
+    tutor: [["stat.tutors", mine.filter((r) => r.status === "active").length], ["stat.sessions", db.sessions.filter((s) => sameId(s.tutorId, user.id)).length]],
     admin: [["stat.pending", mine.filter((r) => r.status === "pending").length], ["stat.payReview", toReview], ["stat.active", mine.filter((r) => r.status === "active").length], ["stat.requests", mine.length]],
   }[user.role];
 
   const cancelledMine = user.role === "parent"
-    ? (db.cancellations || []).filter((c) => c.parentId === user.id).slice(0, 5)
+    ? (db.cancellations || []).filter((c) => sameId(c.parentId, user.id)).slice(0, 5)
     : [];
 
   return (

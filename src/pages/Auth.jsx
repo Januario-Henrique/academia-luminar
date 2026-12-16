@@ -9,9 +9,9 @@ export function Login() {
   const navigate = useNavigate();
   const [f, setF] = useState({ email: "", password: "" });
   const [err, setErr] = useState("");
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const res = login(f.email.trim(), f.password);
+    const res = await login(f.email.trim(), f.password);
     if (res === "ok") navigate("/app");
     else setErr(res === "inactive" ? "login.inactive" : "login.err");
   };
@@ -36,9 +36,9 @@ export function Register() {
   const [f, setF] = useState({ name: "", email: "", phone: "", password: "" });
   const [msg, setMsg] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const ok = register({ ...f, name: f.name.trim(), email: f.email.trim() });
+    const ok = await register({ ...f, name: f.name.trim(), email: f.email.trim() });
     setMsg(ok ? "reg.ok" : "reg.exists");
     if (ok) setTimeout(() => navigate("/login"), 1200);
   };
