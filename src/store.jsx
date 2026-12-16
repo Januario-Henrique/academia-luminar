@@ -57,7 +57,6 @@ export function AppProvider({ children }) {
 
   const refreshAll = useCallback(async () => {
     if (!apiMode) return;
-    setLoading(true);
     setApiError("");
     try {
       const [users, kids, requests, payments, sessions, cancellations] = await Promise.all([
@@ -71,8 +70,6 @@ export function AppProvider({ children }) {
       setDb({ users, children: kids, requests, payments, sessions, cancellations });
     } catch (err) {
       setApiError(err.message || "Network error");
-    } finally {
-      setLoading(false);
     }
   }, [apiMode]);
 
@@ -131,9 +128,10 @@ export function AppProvider({ children }) {
   const register = async (form, role = "parent") => {
     if (apiMode) {
       try {
-        if (role === "tutor") await api.createTutor(form);
-        else await api.register(form);
-        await refreshAll();
+        const created = role === "tutor"
+          ? await api.createTutor(form)
+          : await api.register(form);
+        setDb((d) => ({ ...d, users: [...d.users, created] }));
         return true;
       } catch {
         return false;

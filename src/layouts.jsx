@@ -71,7 +71,7 @@ export function AppLayout() {
   const { user, loading, apiError, logout } = useApp();
   const { t } = useT();
   const navigate = useNavigate();
-  if (loading) return <main className="content"><p className="muted">...</p></main>;
+  if (loading && !user) return <main className="content"><p className="muted">...</p></main>;
   if (!user) return <Navigate to="/login" replace />;
   return (
     <div className="shell">

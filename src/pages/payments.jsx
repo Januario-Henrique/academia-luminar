@@ -442,7 +442,7 @@ export default function Payments() {
                 <input
                   type="number"
                   min="1"
-                  step="100"
+                  step="1"
                   value={form.paidAmount}
                   onChange={(e) => setForm({ ...form, paidAmount: e.target.value })}
                   required
