@@ -26,6 +26,8 @@ export const api = {
   // Auth & Users
   login: (email, password) => http.post("/auth/login", { email, password }),
   register: (payload) => http.post("/auth/register", payload),
+  forgotPassword: (email) => http.post("/auth/forgot-password", { email }),
+  resetPassword: (payload) => http.post("/auth/reset-password", payload),
   listUsers: () => http.get("/auth/users"),
 
   // Tutors

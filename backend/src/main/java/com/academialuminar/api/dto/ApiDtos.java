@@ -19,6 +19,16 @@ public final class ApiDtos {
             @NotBlank @Size(min = 6) String password
     ) {}
 
+    public record ForgotPasswordReq(@NotBlank @Email String email) {}
+
+    public record ForgotPasswordRes(String message, String resetCode) {}
+
+    public record ResetPasswordReq(
+            @NotBlank @Email String email,
+            @NotBlank String code,
+            @NotBlank @Size(min = 6) String newPassword
+    ) {}
+
     public record TutorCreateReq(
             @NotBlank String name,
             @NotBlank @Email String email,

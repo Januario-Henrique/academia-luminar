@@ -52,6 +52,8 @@ a { color: inherit; }
 .foot { background: #07142f; color: #aab3cc; padding: 28px 5vw; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; } .foot p { margin: 0; font-size: .85rem; }
 
 .auth { max-width: 440px; margin: 48px auto; padding: 0 20px; }
+.auth-link { color: var(--navy); font-weight: 600; font-size: .9rem; text-decoration: underline; }
+.code-box { background: var(--gold-l); border: 1px solid var(--gold); color: var(--navy); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: .95rem; }
 form label, .stack label { display: block; font-weight: 600; margin-bottom: 14px; }
 input, select, textarea { width: 100%; padding: 10px 12px; margin-top: 5px; border: 1px solid #cfc8b4; border-radius: 8px; font: inherit; background: #fff; }
 textarea { min-height: 90px; }

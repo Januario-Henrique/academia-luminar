@@ -29,6 +29,17 @@ public class AuthController {
         return authService.register(req);
     }
 
+    @PostMapping("/forgot-password")
+    public ForgotPasswordRes forgotPassword(@Valid @RequestBody ForgotPasswordReq req) {
+        return authService.forgotPassword(req);
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordReq req) {
+        authService.resetPassword(req);
+    }
+
     @GetMapping("/users")
     public List<UserDto> listUsers() {
         return authService.listUsers();

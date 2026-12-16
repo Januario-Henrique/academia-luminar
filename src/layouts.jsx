@@ -83,3 +83,9 @@ export function Only({ roles, children }) {
   const { user } = useApp();
   return roles.includes(user?.role) ? children : <Navigate to="/app" replace />;
 }
+
+export function GuestOnly({ children }) {
+  const { user, loading } = useApp();
+  if (loading) return null;
+  return user ? <Navigate to="/app" replace /> : children;
+}

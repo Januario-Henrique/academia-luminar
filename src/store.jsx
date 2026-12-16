@@ -36,6 +36,7 @@ export function AppProvider({ children }) {
 
   const [loading, setLoading] = useState(apiMode);
   const [apiError, setApiError] = useState("");
+  const [resetCodes, setResetCodes] = useState({});
 
   useEffect(() => {
     try {
@@ -141,6 +142,45 @@ export function AppProvider({ children }) {
     if (db.users.some((u) => u.email.toLowerCase() === form.email.toLowerCase())) return false;
     setDb((d) => ({ ...d, users: [...d.users, { ...form, id: uid(), role }] }));
     return true;
+  };
+
+  const requestPasswordReset = async (email) => {
+    const normalized = email.trim().toLowerCase();
+    if (apiMode) {
+      return api.forgotPassword(normalized);
+    }
+    const found = db.users.find((u) => u.email.toLowerCase() === normalized);
+    if (!found) {
+      throw new Error("forgot.notFound");
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setResetCodes((prev) => ({
+      ...prev,
+      [normalized]: { code, expiresAt: Date.now() + 15 * 60 * 1000 },
+    }));
+    return { message: "forgot.codeSent", resetCode: code };
+  };
+
+  const confirmPasswordReset = async ({ email, code, newPassword }) => {
+    const normalized = email.trim().toLowerCase();
+    if (apiMode) {
+      await api.resetPassword({ email: normalized, code: code.trim(), newPassword });
+      await refreshAll();
+      return;
+    }
+    const entry = resetCodes[normalized];
+    if (!entry || Date.now() > entry.expiresAt || entry.code !== code.trim()) {
+      throw new Error("forgot.invalidCode");
+    }
+    setDb((d) => ({
+      ...d,
+      users: d.users.map((u) => (u.email.toLowerCase() === normalized ? { ...u, password: newPassword } : u)),
+    }));
+    setResetCodes((prev) => {
+      const next = { ...prev };
+      delete next[normalized];
+      return next;
+    });
   };
 
   const addChild = async (form) => {
@@ -355,6 +395,8 @@ export function AppProvider({ children }) {
         login,
         logout,
         register,
+        requestPasswordReset,
+        confirmPasswordReset,
         addChild,
         updateChild,
         deleteChild,
