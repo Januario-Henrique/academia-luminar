@@ -1,5 +1,6 @@
 export const WHATSAPP = "244926396818";
 export const WHATSAPP_LABEL = "926 39 68 18";
+export const TIKTOK = "https://www.tiktok.com/@academia.luminar?_r=1&_t=ZS-9CGimbGUXLg";
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat"];
 export const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 export const TIMES = ["14:00", "15:30", "17:00"];

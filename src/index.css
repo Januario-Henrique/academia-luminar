@@ -31,6 +31,18 @@ a { color: inherit; }
 .wa { display: inline-flex; flex-direction: column; background: var(--gold); color: var(--navy); text-decoration: none; padding: 8px 22px; border-radius: 99px; line-height: 1.2; }
 .wa small { font-size: .72rem; font-weight: 600; } .wa strong { font-size: 1.35rem; }
 .wa.big { padding: 12px 34px; } .wa.big strong { font-size: 2rem; }
+.tt { display: inline-flex; align-items: center; gap: 10px; background: #111827; color: #fff; border: 1px solid rgba(255,255,255,.22); text-decoration: none; padding: 10px 22px; border-radius: 99px; line-height: 1.2; transition: transform .15s ease, border-color .15s ease; }
+.tt:hover { transform: translateY(-2px); border-color: var(--gold); }
+.tt svg { width: 22px; height: 22px; color: var(--gold); flex-shrink: 0; }
+.tt span { display: flex; flex-direction: column; text-align: left; }
+.tt small { font-size: .72rem; color: #cbd5e1; font-weight: 600; }
+.tt strong { font-size: 1.05rem; }
+.tt.sm { padding: 7px 16px; } .tt.sm svg { width: 18px; height: 18px; } .tt.sm strong { font-size: .9rem; }
+.band-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); justify-content: center; align-items: stretch; gap: 18px; }
+.band-actions .wa, .band-actions .tt { width: 100%; min-height: 84px; justify-content: center; align-items: center; padding: 14px 24px; }
+.band-actions .wa strong, .band-actions .tt strong { font-size: 1.5rem; }
+.band-actions .tt.big svg { width: 26px; height: 26px; }
+@media (max-width: 680px) { .band-actions { grid-template-columns: minmax(0, 320px); } }
 
 .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; padding: 70px 5vw; background: linear-gradient(115deg, #fff 55%, var(--gold-l) 55.2%, var(--gold-l) 58%, var(--navy) 58.2%); }
 .eyebrow { color: var(--green); font-weight: 700; margin: 0 0 8px; }
@@ -46,8 +58,17 @@ a { color: inherit; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { background: var(--gold-l); border-radius: 99px; padding: 2px 10px; font-size: .8rem; font-weight: 600; }
 .plan dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .plan dt { font-size: .75rem; color: #6b7390; } .plan dd { margin: 0; font-weight: 800; font-size: 1.25rem; color: var(--navy); }
-.why { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
-.why li { padding: 16px 0 0; border-top: 3px solid var(--gold); font-weight: 600; }
+.why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.why-card { background: var(--cream); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 18px rgba(11, 31, 75, .05); transition: transform .18s ease, box-shadow .18s ease, border-top-color .18s ease; }
+.why-card:hover { transform: translateY(-3px); border-top-color: var(--navy); box-shadow: 0 12px 26px rgba(11, 31, 75, .1); }
+.why-head { display: flex; justify-content: space-between; align-items: center; }
+.why-icon { width: 42px; height: 42px; border-radius: 10px; background: var(--gold-l); color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
+.why-icon svg { width: 22px; height: 22px; }
+.why-num { font-family: "Playfair Display", Georgia, serif; font-size: 1.2rem; font-weight: 800; color: var(--gold); }
+.why-card h3 { margin: 2px 0 0; font-size: 1.15rem; line-height: 1.25; }
+.why-card p { margin: 0; font-size: .92rem; color: #4c5573; }
+@media (max-width: 960px) { .why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .why { grid-template-columns: 1fr; } }
 .band { background: var(--navy); text-align: center; padding: 56px 5vw; } .band h2 { color: #fff; }
 .foot { background: #07142f; color: #aab3cc; padding: 28px 5vw; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; } .foot p { margin: 0; font-size: .85rem; }
 
