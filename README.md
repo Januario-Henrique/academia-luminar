@@ -106,3 +106,8 @@ src/
 ├── layouts.jsx           # PublicLayout, AppLayout, Only & GuestOnly guards
 └── store.jsx             # Global state via useState, useEffect & Axios
 ```
+### The Link for backend repo 
+
+> Back-end repository: **[https://github.com/Januario-Henrique/academia-luminar-backend](https://github.com/Januario-Henrique/academia-luminar-backend)**
+
+📁 **Project documentation & screenshots:** [View `docs/` in the front-end repository](https://github.com/Januario-Henrique/academia-luminar/tree/main/docs)
